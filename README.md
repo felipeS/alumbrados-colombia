@@ -4,7 +4,7 @@ Twelve Colombian Christmas light displays, each one inside a snow globe in the c
 
 Made with three.js. There is no build step and there are no 3D model files: every city, room and object is generated in code.
 
-- **Page:** `index.html`
+- **Page:** https://felipes.github.io/alumbrados-colombia/ (`index.html`)
 - **Video:** `videos/alumbrados-por-dentro.mp4` (3:20, 1920×1080, 30 fps)
 - **Music:** `music/noche-de-paz.wav`
 
@@ -19,6 +19,8 @@ npm start            # then open http://localhost:8000
 This needs only Node, with nothing to install. Keys: arrows left and right change city, up and down zoom, T plays the tour, H hides the controls.
 
 The two typefaces, Shrikhand and Figtree, come from Google Fonts, so the page looks best online.
+
+The public page is served by GitHub Pages from the root of the `main` branch, so every push to `main` updates it. The empty `.nojekyll` file tells GitHub to serve the files exactly as they are.
 
 ## The twelve cities
 
