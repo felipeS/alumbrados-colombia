@@ -84,7 +84,7 @@ It opens the real page and tries scrolling, dragging, the city bulbs, the keys a
 
 ## Large files
 
-The video and the music are stored with [Git LFS](https://git-lfs.com). Install it before cloning, or you get small text files in their place.
+The video and the music are stored with [Git LFS](https://git-lfs.com). Install it and run `git lfs install` once before cloning. If you already cloned and the video won't open, run `git lfs install` and then `git lfs pull` inside the folder.
 
 ## Credits
 
