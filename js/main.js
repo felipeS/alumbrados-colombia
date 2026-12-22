@@ -4,23 +4,26 @@ import * as THREE from './three.module.min.js';
 import { Post } from './post.js';
 import { buildGlobe, buildRoom, S, MID } from './globe.js';
 import { CITIES } from './cities.js';
-import { clamp, lerp, smooth } from './kit.js';
+import { clamp, lerp, smooth, DETAIL } from './kit.js';
 
 const N = CITIES.length, $ = id => document.getElementById(id), mod = (a, n) => ((a % n) + n) % n;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches, coarse = matchMedia('(pointer: coarse)').matches;
+if (coarse) { DETAIL.near = .5; DETAIL.room = 2; } // lighter models on phones and tablets
 const canvas = $('view'); let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false }); } catch (e) { $('boot').classList.add('fail'); $('bootline').textContent = 'This page needs WebGL 2. Turn on hardware acceleration, or open it in a current Chrome, Safari, Edge or Firefox.'; throw e; }
+canvas.addEventListener('webglcontextrestored', () => location.reload());
 renderer.autoClear = false; renderer.info.autoReset = false; renderer.toneMapping = THREE.NoToneMapping;
 const post = new Post(renderer), cam = new THREE.PerspectiveCamera(30, 1, .1, 400), scene = new THREE.Scene(), bulbScene = new THREE.Scene();
 scene.matrixWorldAutoUpdate = bulbScene.matrixWorldAutoUpdate = true;
 const shared = { uDepth: { value: null }, uRes: { value: new THREE.Vector2() }, uT: { value: 0 }, uFoc: { value: 1 }, uRange: { value: 1 }, uAp: { value: 1 }, uMaxC: { value: 1 }, uZn: { value: 1 }, uZf: { value: 1 }, uCalm: { value: still ? .15 : 1 } };
 
 // ---- quality: starts high, steps down only if frames run long ----
-const TIERS = [{ dpr: 2, ms: 4, taps: 40, bulbs: 1 }, { dpr: 1.5, ms: 4, taps: 32, bulbs: 1 }, { dpr: 1.15, ms: 4, taps: 24, bulbs: .8 }, { dpr: 1, ms: 2, taps: 14, bulbs: .6 }, { dpr: .75, ms: 0, taps: 0, bulbs: .45 }];
+// near: how much of the picture's height a globe must fill before its close-up version is drawn
+const TIERS = [{ dpr: 2, ms: 4, taps: 40, bulbs: 1, near: .16, ao: 14 }, { dpr: 1.5, ms: 4, taps: 32, bulbs: 1, near: .18, ao: 12 }, { dpr: 1.15, ms: 4, taps: 24, bulbs: .8, near: .22, ao: 8 }, { dpr: 1, ms: 2, taps: 14, bulbs: .6, near: .5, ao: 0 }, { dpr: .75, ms: 0, taps: 0, bulbs: .45, near: 1.2, ao: 0 }];
 let tier = coarse ? 2 : 0, w = 1, h = 1, pinned = false;
 function resize() {
   const q = TIERS[tier], cw = canvas.clientWidth || 1, ch = canvas.clientHeight || 1, r = Math.min(q.dpr, devicePixelRatio || 1, 2560 / Math.max(cw, 1) + .4);
-  w = Math.max(2, Math.round(cw * r)); h = Math.max(2, Math.round(ch * r)); renderer.setPixelRatio(1); renderer.setSize(w, h, false); post.size(w, h, q.ms, q.taps);
+  w = Math.max(2, Math.round(cw * r)); h = Math.max(2, Math.round(ch * r)); renderer.setPixelRatio(1); renderer.setSize(w, h, false); post.size(w, h, q.ms, q.taps, q.ao);
   cam.aspect = w / h; shared.uRes.value.set(w, h); shared.uDepth.value = post.scene.depthTexture;
 }
 new ResizeObserver(resize).observe(canvas);
@@ -79,7 +82,7 @@ function place(time) {
   const draw = (g, n, m, x, share, near) => { n.group.visible = n.bulbs.visible = true; n.group.matrix.copy(m); n.bulbs.matrix.copy(m); n.group.matrixWorldNeedsUpdate = n.bulbs.matrixWorldNeedsUpdate = true; const sc = SC.setFromMatrixScale(m).x;
     const cl = n.U.uCam.value.copy(cam.position).applyMatrix4(tmpM.copy(m).invert()); n.own.uCam.value.copy(cl); n.U.uT.value = time;
     const dim = n.room ? lerp(1, .62, smooth(.88, 1, x)) : lerp(1, .55, smooth(.70, 1, x)); n.U.uKey.value = dim; n.U.uGain.value = (n.def.light ?? .5) * dim; n.U.uNear.value = near * (1 - smooth(.46, .57, f)); n.own.uNear.value = near;
-    n.own.uScale.value = sc; n.own.uPx.value = px * sc; n.own.uChOp.value = opac(x - 1) * .97;
+    n.show(TIERS[tier].near * h < px * 9 / Math.max(.1, Math.hypot(cl.x, cl.y - 3, cl.z))); n.own.uScale.value = sc; n.own.uPx.value = px * sc; n.own.uChOp.value = opac(x - 1) * .97;
     const q = Math.ceil(n.n * share * frac); n.pt.geometry.setDrawRange(0, q); n.own.uGain.value = lerp(1, .66, smooth(.70, 1, x)) * (n.def.bulb ?? 3) * Math.min(3, .5 + .5 / (share * frac)); if (n.rf) { n.rf.geometry.setDrawRange(0, Math.ceil(q * .7)); n.rf.visible = x < .7 && x > -.4; }
     if (n.sky) { n.sky.material.uniforms.uT.value = time; n.sky.material.uniforms.uOp.value = opac(x); n.sky.material.depthWrite = x > .43; n.glass.material.uniforms.uCam.value.copy(cl); const D = Math.hypot(cl.x, cl.y - 3, cl.z); n.glass.material.uniforms.uFade.value = smooth(10.05, 13.5, D); n.glass.visible = D > 10.05; const r = Math.round(x - f); n.sky.renderOrder = 2 - r; n.glass.renderOrder = 9 + r; } };
   const prev = at(-1), next = at(1), mPrev = prev && new THREE.Matrix4().copy(prev.step).invert(), nr = d * .30 * smooth(.12, .30, f);

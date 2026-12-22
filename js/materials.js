@@ -29,17 +29,25 @@ vec3 env(vec3 d,float r){
 const CITY_V = /* glsl */`
 attribute vec3 color; attribute vec4 surf;
 varying vec3 vP,vN,vC; varying vec4 vS; varying float vD; varying vec2 vU;
-void main(){vP=position;vN=normal;vC=color;vS=surf;vU=uv;vec4 m=modelViewMatrix*vec4(position,1.);vD=-m.z;gl_Position=projectionMatrix*m;}`;
+void main(){vP=position;vN=normal;vC=color*color;vS=surf*vec4(1.,1.,4.,8.);
+#ifdef TEX
+vU=uv;
+#endif
+vec4 m=modelViewMatrix*vec4(position,1.);vD=-m.z;gl_Position=projectionMatrix*m;}`;
 
 const CITY_F = COMMON + /* glsl */`
 varying vec3 vP,vN,vC; varying vec4 vS; varying float vD; varying vec2 vU;
-uniform sampler3D uL,uO; uniform sampler2D uSh,uG; uniform mat4 uShM; uniform vec3 uCam; uniform vec4 uW;
+uniform sampler3D uL,uO; uniform sampler2D uSh,uSh2,uG; uniform mat4 uShM,uShM2; uniform float uClose; uniform vec3 uCam; uniform vec4 uW;
 uniform float uT,uNear,uGain,uFl,uKey;uniform vec3 uMoC,uAm0,uAm1;
 const vec3 MOON=vec3(-.5121,.7682,.3841);
 vec3 vol(vec3 p){vec3 q=(p-vec3(-10.,-1.,-10.))/vec3(20.,14.,20.);float f=exp(min(p.y+1.,0.)*.42);return texture(uL,q).rgb*f;}
 float occ(vec3 p){return texture(uO,(p-vec3(-10.,-1.,-10.))/vec3(20.,14.,20.)).r;}
-float moonSh(vec3 p){vec4 q=uShM*vec4(p,1.);vec3 s=q.xyz/q.w*.5+.5;if(s.x<.01||s.y<.01||s.x>.99||s.y>.99)return 1.;
-  vec2 q2=s.xy*1024.-.5,b=floor(q2),f=q2-b;float a=0.;for(int i=0;i<16;i++){vec2 o=vec2(float(i%4)-1.,float(i/4)-1.);vec2 w=vec2(i%4==0?1.-f.x:i%4==3?f.x:1.,i/4==0?1.-f.y:i/4==3?f.y:1.);a+=w.x*w.y*step(s.z-.0035,texture2D(uSh,(b+o+.5)/1024.).r);}return a/9.;}
+float pcf(sampler2D t,vec3 s,float e){vec2 q2=s.xy*1024.-.5,b=floor(q2),f=q2-b;float a=0.;for(int i=0;i<16;i++){vec2 o=vec2(float(i%4)-1.,float(i/4)-1.);vec2 w=vec2(i%4==0?1.-f.x:i%4==3?f.x:1.,i/4==0?1.-f.y:i/4==3?f.y:1.);a+=w.x*w.y*step(s.z-e,texture2D(t,(b+o+.5)/1024.).r);}return a/9.;}
+// near the way in, a sharper map adds the thin shadows of eaves, tiles and railings, at half strength so walls keep their colour
+float moonSh(vec3 p,vec3 n){
+  vec3 s=(uShM*vec4(p+n*.05,1.)).xyz*.5+.5;float a=s.x<.01||s.y<.01||s.x>.99||s.y>.99?1.:pcf(uSh,s,.0035);
+  if(uClose>.5&&a>0.){s=(uShM2*vec4(p+n*.010,1.)).xyz*.5+.5;vec2 k=min(s.xy,1.-s.xy);float e=smoothstep(.01,.06,min(k.x,k.y));if(e>0.)a*=mix(1.,pcf(uSh2,s,.0006),.55*e);}
+  return a;}
 
 struct Mat{vec3 c;float r,m,h,sss,sheen,glint;vec3 n;};
 // amp fades each pattern out before it can alias
@@ -99,12 +107,13 @@ void main(){
 #endif
   M.r=vS.x;M.m=vS.y;M.h=0.;M.sss=0.;M.sheen=0.;M.glint=vS.y*.5;M.n=n;
   vec3 an=abs(n);vec2 u=an.y>.72?vP.xz:(an.x>an.z?vP.zy:vP.xy);
-  if(vS.w>.01){Mat K=M;craft(K,u,n,vP);float w=vS.w;M.c=mix(M.c,K.c,w);M.r=mix(M.r,K.r,w);M.m=mix(M.m,max(K.m,M.m),w);M.h=K.h*w;M.sss=K.sss*w;M.sheen=K.sheen*w;M.glint=mix(M.glint,K.glint,w);M.n=normalize(mix(n,K.n,w));}
+  float fine=floor(vS.w*.5+.02),cw=clamp(vS.w-2.*fine,0.,1.);u*=fine<.5?1.:fine<1.5?2.3:fine<2.5?4.6:8.;
+  if(cw>.01){Mat K=M;craft(K,u,n,vP);float w=cw;K.h/=fine<.5?1.:fine<1.5?2.3:fine<2.5?4.6:8.;M.c=mix(M.c,K.c,w);M.r=mix(M.r,K.r,w);M.m=mix(M.m,max(K.m,M.m),w);M.h=K.h*w;M.sss=K.sss*w;M.sheen=K.sheen*w;M.glint=mix(M.glint,K.glint,w);M.n=normalize(mix(n,K.n,w));}
   // bump from height, in local space
   vec3 dx=dFdx(vP),dy=dFdy(vP);float hx=dFdx(M.h),hy=dFdy(M.h);{float lx=length(dx)*1.5+1e-9,ly=length(dy)*1.5+1e-9;hx/=1.+abs(hx)/lx;hy/=1.+abs(hy)/ly;}vec3 r1=cross(dy,M.n),r2=cross(M.n,dx);float det=dot(dx,r1);
   vec3 N=normalize(abs(det)*M.n-sign(det)*(hx*r1+hy*r2)+1e-9);if(!(dot(N,N)>.5))N=M.n;
   float ao=1.-.88*smoothstep(.04,.80,occ(vP+n*.30));ao*=mix(1.,.62+.38*smoothstep(0.,.45,vP.y+.02),step(an.y,.5)*step(-.05,vP.y));
-  float sh=moonSh(vP+n*.05);float nl=max(dot(N,MOON),0.),nv=max(dot(N,V),.001);
+  float sh=moonSh(vP,n);float nl=max(dot(N,MOON),0.),nv=max(dot(N,V),.001);
   float fl=1.+uFl*.10*(sin(uT*7.3+vP.x)+sin(uT*11.7+vP.z*2.));
   vec3 Lv=vol(vP+N*.55)*uGain*fl;vec3 amb=mix(uAm0,uAm1,N.y*.5+.5)*uKey;
   vec3 mo=uMoC*uKey;
@@ -122,7 +131,7 @@ void main(){
 const white = (() => { const t = new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1); t.needsUpdate = true; return t; })();
 
 export function cityUniforms() {
-  return { uL:{value:null},uO:{value:null},uSh:{value:null},uShM:{value:new THREE.Matrix4()},uCam:{value:new THREE.Vector3()},
+  return { uL:{value:null},uO:{value:null},uSh:{value:null},uShM:{value:new THREE.Matrix4()},uSh2:{value:null},uShM2:{value:new THREE.Matrix4()},uClose:{value:0},uCam:{value:new THREE.Vector3()},
     uT:{value:0},uNear:{value:0},uGain:{value:1},uFl:{value:0},uKey:{value:1},uW:{value:new THREE.Vector4(9,8,9,8)},
     uMoC:{value:new THREE.Color(.529,.69,1.0925)},uAm0:{value:new THREE.Color(.066,.046,.056)},uAm1:{value:new THREE.Color(.100,.135,.245)} };
 }

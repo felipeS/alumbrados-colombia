@@ -1,7 +1,7 @@
 // Indoor kit. A room is modelled in its own space: 16 wide, 10 high, 16 deep, about 3.5 units to the metre,
 // floor at y = 0, the way in at z = +8 and a real window at z = -8 that looks out on the city it stands in.
 import * as THREE from './three.module.min.js';
-import { City, W, F, C, TAU, sin, cos, abs, min, max, sqrt, hypot, PI, floor, lerp, smooth, starP, ell, spl } from './kit.js';
+import { City, DETAIL, W, F, C, TAU, sin, cos, abs, min, max, sqrt, hypot, PI, floor, lerp, smooth, starP, ell, spl } from './kit.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), prims = {}, once = (k, f) => prims[k] || (prims[k] = f());
 // rounded cushion: a superellipsoid
@@ -12,6 +12,7 @@ const tuftP = once('tuft', () => { const g = { p: [], n: [], i: [] }; for (let k
 
 export class Room extends City {
   constructor(s) { super(s); this.bs = .055; this.walls = { p: [], n: [], uv: [], i: [] }; }
+  lod() { return DETAIL.room; } // indoors everything is close
   soft(x, y, z, w, h, d, col, o = {}) { return this.add(softP(o.k || 4, o.s || 20), this.mm(x, y + h / 2, z, w / 2, h / 2, d / 2, o.rx || 0, o.ry || 0, o.rz || 0), col, { r: .9, ...o }); }
   // ---- the shell ----
   shell(R) { const col = R.wall, fr = R.trim || '#f3e8d2', op = R.open, bk = R.back, G = this.walls;
@@ -29,7 +30,7 @@ export class Room extends City {
     if (R.base !== 0) { const bc = R.base || fr; for (const [a, b] of y > 0 ? [[-8, 8]] : [[-8, x - w / 2 - .25], [x + w / 2 + .25, 8]]) this.box((a + b) / 2, 0, -7.92, b - a, .55, .16, bc, { b: .04 }); for (const s of [-1, 1]) this.box(s * 7.92, 0, 0, .16, .55, 16, bc, { b: .04 }); }
     if (R.beams) for (let i = 0; i < R.beams; i++) this.box(0, 9.35, -7 + i * 14 / (R.beams - 1), 16, .65, .55, R.beamc || '#5a3a22', { b: .06 });
     if (R.crown !== 0 && !R.beams) { this.box(0, 9.6, -7.85, 16, .4, .3, fr, { b: .1 }); for (const s of [-1, 1]) this.box(s * 7.85, 9.6, 0, .3, .4, 16, fr, { b: .1 }); }
-    this.solid = this.idx.n; return this; }
+    this.solid = this.idx.n; this.solidNear = this.idNear.n; return this; }
   wallAt(side, u, y, f) { return side == 0 ? this.at(u, y, -7.98, 0, f) : side == 1 ? this.at(-7.98, y, -u, PI / 2, f) : this.at(7.98, y, u, -PI / 2, f); }
   stand(x, y, z, ry = 0) { this.kid = this.tp(x, y, z); this.kry = ry; return this; } // where the next globe is set down
   // ---- furniture ----

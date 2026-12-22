@@ -42,10 +42,10 @@ export function* bakeAO(geo, res = [96, 66, 96]) {
   const t = new THREE.Data3DTexture(d, W, H, D); t.format = THREE.RedFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t;
 }
 
-const shCam = new THREE.OrthographicCamera(-10.5, 10.5, 10.5, -10.5, 1, 50); shCam.position.set(-.5121, .7682, .3841).multiplyScalar(24).add(new THREE.Vector3(0, 3, 0)); shCam.lookAt(0, 3, 0); shCam.updateMatrixWorld();
-export function bakeShadow(renderer, geometry, U) {
-  const N = 1024, depth = new THREE.DepthTexture(N, N, THREE.UnsignedIntType), rt = new THREE.WebGLRenderTarget(N, N, { depthTexture: depth, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-  const s = new THREE.Scene(), m = new THREE.Mesh(geometry, depthMaterial); m.frustumCulled = false; s.add(m);
-  renderer.setRenderTarget(rt); renderer.clear(); renderer.render(s, shCam); renderer.setRenderTarget(null);
-  U.uSh.value = depth; U.uShM.value.multiplyMatrices(shCam.projectionMatrix, shCam.matrixWorldInverse); return rt;
+const DIR = new THREE.Vector3(-.5121, .7682, .3841), view = (r, x, y, z) => { const c = new THREE.OrthographicCamera(-r, r, r, -r, 1, 50); c.position.copy(DIR).multiplyScalar(24).add(new THREE.Vector3(x, y, z)); c.lookAt(x, y, z); c.updateMatrixWorld(); return c; }, whole = view(10.5, 0, 3, 0);
+export function bakeShadow(renderer, geometry, U, port) {
+  const s = new THREE.Scene(), m = new THREE.Mesh(geometry, depthMaterial); m.frustumCulled = false; s.add(m); const out = [];
+  const shot = (cam, N, tex, mat) => { const depth = new THREE.DepthTexture(N, N, THREE.UnsignedIntType), rt = new THREE.WebGLRenderTarget(N, N, { depthTexture: depth, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); renderer.setRenderTarget(rt); renderer.clear(); renderer.render(s, cam); tex.value = depth; mat.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); out.push(rt); };
+  shot(whole, 1024, U.uSh, U.uShM); if (port) { const q = port.pos, a = port.ry; shot(view(1.9, q[0] + Math.sin(a) * 1.1, q[1] + .3, q[2] + Math.cos(a) * 1.1), 1024, U.uSh2, U.uShM2); U.uClose.value = 1; }
+  renderer.setRenderTarget(null); return { dispose() { for (const r of out) { r.depthTexture.dispose(); r.dispose(); } } };
 }
