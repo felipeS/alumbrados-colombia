@@ -1,0 +1,13 @@
+{
+  "name": "alumbrados-colombia",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Twelve Colombian Christmas light displays, each one inside a snow globe in the city before it, in three.js",
+  "scripts": {
+    "start": "node tools/serve.cjs . 8000",
+    "test": "bash checks/all.sh",
+    "video": "bash film/render.sh music/noche-de-paz.wav build/video.mp4"
+  },
+  "devDependencies": { "playwright": "1.63.0" }
+}

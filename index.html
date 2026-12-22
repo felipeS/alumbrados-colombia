@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Alumbrados por dentro</title>
+<meta name="claude:search" content="An endless 3D zoom through twelve Colombian cities at Christmas. In each one you fly over the lights, in through a door or window, and find the next city in a glass globe left among everyday things: in a family living room, a side chapel, a coffee shop, a café up a tower, a shoemaker's. Scroll or pinch to travel, drag to look around, pick a city from a string of bulbs, or play the tour. Also: snow globes, alumbrados navideños, infinite zoom, three.js.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Figtree:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="Three-dimensional view of a Colombian city inside a glass globe, on a table in a room of the city before it. Scroll to travel in, drag to look around."></canvas>
+<header><h1>Alumbrados <span>por dentro</span></h1><div class="tools"><button type="button" id="tour" aria-pressed="false">Play the tour</button><button type="button" id="hide">Hide controls</button><button type="button" id="about">About</button></div></header>
+<main id="card"><h2 id="name">Medellín</h2><p id="craft"></p><p id="fact"></p></main>
+<p id="hint">Scroll or pinch to go in. Drag to look around.</p>
+<div id="string"><svg id="wire" preserveAspectRatio="none" aria-hidden="true"></svg><nav id="nav" aria-label="Cities"></nav></div>
+<div id="boot" role="status"><b>Alumbrados por dentro</b><p id="bootline">Stringing the lights</p><div class="track"><div id="bar"></div></div></div>
+<dialog id="info" aria-labelledby="ih"><h2 id="ih" tabindex="-1" autofocus>Twelve cities, one inside the next</h2>
+<p>In every city one door or window is open: a house on the plaza, a chapel on a hilltop, a church, a lookout tower, a flat on the fifth floor. Somewhere inside, among the everyday things, stands the globe with the next city. The twelfth room holds the first city again.</p>
+<p>The rooms are invented, even those inside real landmarks such as La Ermita, Monserrate and the Torre de Chipre. They borrow from what each place is known for: paper lanterns in Quimbaya, coffee in Armenia, clay pots near Tunja, shoes in Bucaramanga.</p>
+<p>Colombia has no official ranking of Christmas lights. These twelve were chosen from press and city-hall coverage of recent seasons, plus the candle festivals of Quimbaya and Villa de Leyva. Where a detail comes from an earlier season, the source below says so. The layouts are miniatures, not maps: landmarks are moved so they can be seen together.</p>
+<p>Because of El Niño, the government asked mayors this year to shorten their lighting hours. Check with each city before you travel.</p>
+<h3>Sources</h3>
+<ul id="src">
+<li><a href="https://visitmedellin.co/alumbrados-de-medellin-2026-fechas-lugares-y-como-recorrerlos/" target="_blank" rel="noopener">Medellín, Visit Medellín</a></li>
+<li><a href="https://www.infobae.com/colombia/2026/11/28/medellin-encendio-sus-alumbrados-navidenos-con-un-recorrido-por-9-regiones-del-mundo-asi-puede-visitarlo/" target="_blank" rel="noopener">Medellín, Infobae</a></li>
+<li><a href="https://www.radionacional.co/cultura/tradiciones/dia-de-velitas-el-festival-de-velas-y-faroles-de-quimbaya-quindio" target="_blank" rel="noopener">Quimbaya, Radio Nacional</a></li>
+<li><a href="https://www.eluniversal.com.co/cartagena/2026/12/04/estos-son-los-puntos-del-alumbrado-navideno-2026-en-cartagena/" target="_blank" rel="noopener">Cartagena, El Universal</a></li>
+<li><a href="https://bogota.gov.co/mi-ciudad/cultura-recreacion-y-deporte/2026-12/alumbrados-navideno-en-bogota-2026-parque-nacional-y-parque-alcala" target="_blank" rel="noopener">Bogotá, city hall</a></li>
+<li><a href="https://www.armenia.gov.co/armenia-enciende-su-espiritu-navideno-con-un-alumbrado-que-ilumina-la-ciudad" target="_blank" rel="noopener">Armenia, city hall</a></li>
+<li><a href="https://www.cali.gov.co/publicaciones/195885/cali-encendio-la-navidad-en-modo-esperanza-un-homenaje-para-recordar-agradecer-y-volver-a-empezar/" target="_blank" rel="noopener">Cali, city hall</a></li>
+<li><a href="https://www.cablenoticias.com/noticias/alumbrados-navidenos-2026-colombia-fechas-horarios-y-lugares-para-recorrer-las-luces-de-navidad" target="_blank" rel="noopener">Villa de Leyva, Cablenoticias</a></li>
+<li><a href="https://www.elheraldo.co/barranquilla/2025/12/17/la-navidad-se-teje-en-barranquilla-luces-arte-y-tradicion-en-el-gran-malecon/" target="_blank" rel="noopener">Barranquilla, El Heraldo (2025)</a></li>
+<li><a href="https://www.radionacional.co/noticias-colombia/manizales-iluminacion-navidad-lugares-decoraciones-y-fotos" target="_blank" rel="noopener">Manizales, Radio Nacional (earlier season)</a></li>
+<li><a href="https://www.eltiempo.com/colombia/otras-ciudades/pereira-encendera-el-alumbrado-navideno-el-15-de-noviembre-asi-sera-y-esto-costara-3397927" target="_blank" rel="noopener">Pereira, El Tiempo (2025)</a></li>
+<li><a href="https://www.diariodelsur.com.co/noticias/puente-de-boyaca-se-ilumina-para-recibir-la-navidad" target="_blank" rel="noopener">Puente de Boyacá, Diario del Sur</a></li>
+<li><a href="https://www.vanguardia.com/area-metropolitana/bucaramanga/2026/12/02/conciertos-gratis-y-alumbrado-asi-sera-la-navidad-en-bucaramanga/" target="_blank" rel="noopener">Bucaramanga, Vanguardia</a></li>
+<li><a href="https://www.colombia.com/actualidad/nacionales/colombia-tendra-cambios-en-sus-alumbrados-navidenos-616415" target="_blank" rel="noopener">El Niño lighting hours, Colombia.com</a></li>
+<li><a href="https://en.wikipedia.org/wiki/Monserrate" target="_blank" rel="noopener">Monserrate, Wikipedia</a></li>
+<li><a href="https://www.elpais.com.co/cali/la-historia-de-la-ermita-un-icono-de-que-este-jueves-cumple-80-anos.html" target="_blank" rel="noopener">La Ermita, El País</a></li>
+<li><a href="https://www.elpais.com.co/turismo/asi-es-la-torre-de-chipre-uno-de-los-principales-atractivos-turisticos-de-manizales-1039.html" target="_blank" rel="noopener">Torre de Chipre, El País</a></li>
+<li><a href="https://www.ecured.cu/Viaducto_C%C3%A9sar_Gaviria" target="_blank" rel="noopener">Pereira viaduct, EcuRed</a></li>
+</ul>
+<p class="keys">Keys: arrows left and right change city, up and down zoom, T plays the tour, H hides or shows the controls for recording.</p>
+<button type="button" id="close">Close</button></dialog>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+// node film/frames.cjs <built page> <frames folder> W H fps worker workers [from to]  — one jpg per frame, can be resumed
+const { serve, browser } = require('../tools/serve.cjs'), fs = require('fs'), path = require('path');
+const [root, out, W, H, fps, me, all, from = 0, to = 1e9] = process.argv.slice(2).map((v, i) => i < 2 ? v : +v);
+(async () => { fs.mkdirSync(out, { recursive: true }); const srv = await serve(root), b = await browser(), pg = await b.newPage({ viewport: { width: W, height: H } }); pg.setDefaultTimeout(600000); pg.on('pageerror', e => console.log('PAGEERROR', e.message)); pg.on('console', m => { if (m.type() == 'error') console.log('ERR', m.text().slice(0, 300)); });
+  await pg.goto(srv.url); await pg.waitForFunction(() => window.film); await pg.evaluate(() => document.fonts.ready); await pg.evaluate(() => film.prep()); const len = await pg.evaluate(() => film.length), n = Math.min(to, Math.round(len * fps)); let k = 0, t0 = Date.now(); console.log('ready', n);
+  for (let i = from; i < n; i++) { if (i % all != me) continue; const f = path.join(out, String(i).padStart(5, '0') + '.jpg'); if (fs.existsSync(f)) continue; const d = await pg.evaluate(s => film.shot(s), i / fps); fs.writeFileSync(f + '.tmp', Buffer.from(d, 'base64')); fs.renameSync(f + '.tmp', f); if (++k % 25 == 0) console.log(me, i, ((Date.now() - t0) / k | 0) + 'ms'); }
+  console.log(me, 'done', k, ((Date.now() - t0) / Math.max(1, k) | 0) + 'ms'); await b.close(); srv.close(); })().catch(e => { console.log('FATAL', e.message.slice(0, 400)); process.exit(1); });

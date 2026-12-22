@@ -1,0 +1,34 @@
+:root{color-scheme:dark;--ink:#fff4e2;--dim:#d9c9b4;--night:#0b0812}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--night);color:var(--ink);font:500 16px/1.5 Figtree,system-ui,sans-serif}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}#view:active{cursor:grabbing}
+body::after{content:"";position:fixed;inset:auto 0 0;height:min(62vh,540px);background:radial-gradient(ellipse 640px 100% at 0 100%,rgba(8,5,14,.86) 30%,transparent),linear-gradient(transparent 30%,rgba(8,5,14,.80));pointer-events:none}
+#card,#hint{text-shadow:0 1px 3px rgba(8,5,14,.9),0 0 18px rgba(8,5,14,.8)}
+header{position:fixed;inset:0 0 auto;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px max(16px,2.4vw);pointer-events:none}
+h1{margin:0;font:400 24px/1 Shrikhand,Georgia,serif}
+.tools{display:flex;gap:6px;pointer-events:auto}
+button{white-space:nowrap;font:600 15px/1 Figtree,system-ui,sans-serif;color:var(--ink);min-height:44px;padding:0 15px;border:1px solid rgba(255,244,226,.26);border-radius:22px;background:rgba(16,10,24,.62);cursor:pointer}
+button:hover{background:rgba(70,44,60,.8)}button:focus-visible{outline:3px solid #ffc14d;outline-offset:2px}
+#tour[aria-pressed=true]{background:#ffc14d;color:#26120a;border-color:#ffc14d}
+#card{position:fixed;z-index:2;left:max(16px,2.4vw);bottom:112px;max-width:min(430px,calc(100vw - 32px));pointer-events:none}
+#card.in>*{animation:rise .7s cubic-bezier(.2,.7,.2,1) both}#card.in>:nth-child(2){animation-delay:.07s}#card.in>:nth-child(3){animation-delay:.13s}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+#name{margin:0;font:400 clamp(36px,5.4vw,60px)/1.02 Shrikhand,Georgia,serif;text-wrap:balance}
+#craft{margin:8px 0 2px;color:#ffc874;font-weight:600}#fact{margin:0;color:var(--dim);text-wrap:pretty}
+#hint{position:fixed;z-index:2;right:max(16px,2.4vw);bottom:112px;margin:0;color:var(--dim);transition:opacity .6s;pointer-events:none}#hint.off{opacity:0}
+#string{position:fixed;z-index:3;inset:auto 0 0;height:94px;padding:0 max(8px,1.4vw)}
+#wire{position:absolute;left:max(8px,1.4vw);right:max(8px,1.4vw);top:0;width:calc(100% - 2*max(8px,1.4vw));height:60px;overflow:visible}#wire path{fill:none;stroke:#4a3b45;stroke-width:2;vector-effect:non-scaling-stroke}
+nav{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));height:100%;position:relative}
+nav button{all:unset;box-sizing:border-box;cursor:pointer;height:60px;transform:translateY(calc(var(--y,8px) - 6px));display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}
+nav i{width:13px;height:19px;flex:none;border-radius:45% 45% 50% 50%/30% 30% 70% 70%;background:var(--c);opacity:.62;box-shadow:0 -4px 0 -2px #2b2229;transition:.3s}
+nav button:hover i{opacity:1}nav button[aria-current=true] i{opacity:1;transform:scale(1.25);box-shadow:0 0 22px 7px color-mix(in srgb,var(--c) 60%,transparent),0 0 5px 1px #fff inset}
+nav button:focus-visible{outline:3px solid #ffc14d;border-radius:8px}
+nav span{font:500 13px/1.1 Figtree,system-ui,sans-serif;color:var(--dim);padding:0 3px}nav button[aria-current=true] span{color:var(--ink);font-weight:600}
+@media(max-width:1020px){nav span{display:none}#string{height:62px}#card,#hint{bottom:78px}}
+@media(max-width:700px){#hide{display:none}#hint{bottom:auto;top:70px;left:16px;right:16px;text-align:center}#fact{font-size:15px}button{padding:0 13px}h1{font-size:20px}h1 span{display:none}}
+.bare header,.bare #card,.bare #hint,.bare #string,.bare::after{display:none}.bare #view{cursor:none}
+#boot{position:fixed;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;gap:10px;background:var(--night);transition:opacity 1.1s;text-align:center;padding:24px}#boot b{font:400 clamp(44px,9vw,84px)/1 Shrikhand,Georgia,serif}#boot p{margin:0;color:var(--dim);max-width:44ch}#boot.gone{opacity:0;pointer-events:none}#boot.fail .track{display:none}
+.track{width:min(300px,60vw);height:4px;border-radius:2px;background:#2b2130;overflow:hidden}#bar{height:100%;width:0;background:#ffc14d}
+dialog{color:var(--ink);background:#1b1122;border:1px solid #4d3a50;border-radius:14px;max-width:min(640px,calc(100vw - 32px));max-height:min(84vh,760px);overflow:auto;padding:26px}dialog::backdrop{background:rgba(6,3,10,.66)}
+dialog h2{margin:0 0 10px;font:400 30px/1.1 Shrikhand,Georgia,serif}dialog p{margin:0 0 12px;color:#eadcc8}dialog h3{margin:18px 0 6px;font:600 16px/1.3 Figtree,system-ui,sans-serif}dialog a{color:#ffc874}dialog ul{margin:0 0 14px;padding-left:20px}dialog li{margin:3px 0}.keys{font-size:15px}
+@media(prefers-reduced-motion:reduce){#card.in>*{animation:none}*{transition:none!important}}
