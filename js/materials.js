@@ -7,6 +7,7 @@ export const CRAFTS = ['foil','paper','wood','knit','guadua','sugar','wax','croc
 const COMMON = /* glsl */`
 precision highp float; precision highp sampler3D;
 float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
+float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}
@@ -96,7 +97,7 @@ void craft(inout Mat M,vec2 u,vec3 n,vec3 p){
 }
 void main(){
   #ifndef GROUND
-  float nf=smoothstep(uNear*.55,uNear,vD);if(nf<1.&&h21(gl_FragCoord.xy)>nf)discard;
+  float nf=smoothstep(uNear*.55,uNear,vD);if(nf<1.&&ign(gl_FragCoord.xy)>nf)discard;
 #else
   if(vP.x>uW.x&&vP.x<uW.y&&vP.z>uW.z&&vP.z<uW.w)discard;
 #endif
@@ -148,7 +149,7 @@ export function waterMaterial(U, tint) {
     fragmentShader: COMMON + /* glsl */`
 varying vec3 vP;varying float vD;uniform sampler3D uL;uniform vec3 uCam,uTint;uniform float uT,uNear,uGain,uKey;
 vec3 vol(vec3 p){return texture(uL,(p-vec3(-10.,-1.,-10.))/vec3(20.,14.,20.)).rgb;}
-void main(){if(length(vP.xz)>9.62)discard;float nf=smoothstep(uNear*.55,uNear,vD);if(nf<1.&&h21(gl_FragCoord.xy)>nf)discard;
+void main(){if(length(vP.xz)>9.62)discard;float nf=smoothstep(uNear*.55,uNear,vD);if(nf<1.&&ign(gl_FragCoord.xy)>nf)discard;
  vec2 p=vP.xz;float t=uT*.35;vec2 e=vec2(.05,0.);
  #define W(q) (fbm((q)*2.2+vec2(t,t*.6))+.5*fbm((q)*5.1-vec2(t*1.4,t)))
  float h=W(p),a=1.-smoothstep(.05,.5,fwidth(p.x)*5.);vec3 N=normalize(vec3(-(W(p+e.xy)-h)*1.1*a,1.,-(W(p+e.yx)-h)*1.1*a));

@@ -1,5 +1,5 @@
 // node checks/way.mjs <city 0-11>  — walks the camera route and reports how close it comes to anything solid, and how evenly it moves
-import { CITIES } from '../js/cities.js'; import { City } from '../js/kit.js'; import { Room } from '../js/room.js'; import '../js/host.js'; import '../js/fine.js'; import '../js/fine-room.js'; import fs from 'fs'; import * as THREE from '../js/three.module.min.js';
+import { CITIES } from '../js/cities.js'; import { City } from '../js/kit.js'; import { Room } from '../js/room.js'; import '../js/host.js'; import '../js/fine.js'; import '../js/fine-room.js'; import '../js/fine-props.js'; import '../js/fine-cities.js'; import fs from 'fs'; import * as THREE from '../js/three.module.min.js';
 const i = +process.argv[2], d = CITIES[i], src = fs.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8'), cut = (a, b) => src.slice(src.indexOf(a), src.indexOf(b, src.indexOf(a)));
 const S = .075, MID = 3.3, FOOT = 5.7, D0 = 43; const body = cut('function route(', '// monotone cubic') + cut('function curve(', '// ---- where the camera'); 
 const { route } = new Function('THREE', 'S', 'D0', 'MID', 'E0', body + ';return { route }')(THREE, S, D0, MID, .165);

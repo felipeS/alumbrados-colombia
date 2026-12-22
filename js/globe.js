@@ -6,6 +6,8 @@ import { Room, floorP, wallP } from './room.js';
 import './host.js';
 import './fine.js';
 import './fine-room.js';
+import './fine-props.js';
+import './fine-cities.js';
 import { City, C, clamp } from './kit.js';
 export const S = .075, FOOT = 5.7, MID = 3.3, RG = 9.54;
 
@@ -46,7 +48,7 @@ export function* buildGlobe(def, index, renderer, shared, texSize = 1536) {
   c.lathe(0, 0, 0, [[9.6, -4.5], [9.92, -4.6], [10.15, -4.92], [10.15, -5.35], [9.95, -5.7], [0, -5.7]], b2, { s: 96, r: .4 }); c.craftK = st;
   for (let i = 0; i < 64; i++) { const a = i / 64 * Math.PI * 2; c.b(Math.cos(a) * 9.36, -1.80, Math.sin(a) * 9.36, def.collar[i % def.collar.length], .075, 1, i / 16, .8); }
   c.add({ ...bowl() }, null, def.soil, { r: .9 }); yield;
-  const parts = layers(c), g = geo(c.pos.out, c.nor.out, c.col.out, c.srf.out, parts.all), gg = groundGeo(c.H), G = geo(gg.p, gg.n, [1, 1, 1], [.75, 0, 0, def.gk ?? .8], gg.i, gg.uv);
+  const parts = layers(c), g = geo(c.pos.out, c.nor.out, c.col.out, c.srf.out, parts.all), gg = groundGeo(c.H), G = geo(gg.p, gg.n, [1, 1, 1], [.75, 0, 0, (def.gk ?? .8) + 2 * (def.gf || 0)], gg.i, gg.uv);
   yield;
   // painted ground
   const cv = document.createElement('canvas'); cv.width = cv.height = texSize; const x = cv.getContext('2d'); x.setTransform(texSize / 19.2, 0, 0, texSize / 19.2, texSize / 2, texSize / 2); c.paint(x); const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 8; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; yield;

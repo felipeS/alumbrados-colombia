@@ -15,6 +15,10 @@ const prim = {}; const P = (k, f) => prim[k] || (prim[k] = toPrim(f()));
 const vec = (x, y, z) => new THREE.Vector3(x, y, z), _E = new THREE.Matrix4(), _N = new THREE.Matrix3();
 // how far from the camera's way fine detail is worth building (smaller on phones)
 export const DETAIL = { near: 1, room: 3 };
+// how fine the craft pattern may get right beside the camera, for each material
+const FINEST = { foil: 2, paper: 2, wood: 1, knit: 3, guadua: 1, sugar: 2, wax: 1, crochet: 3, ice: 2, gold: 3, clay: 2, leather: 2 };
+// and how strongly it shows on small close-up parts, so that mouldings and carving stay readable under it
+const SOFT = { knit: .8, crochet: .5, sugar: .7, gold: .75, leather: .6, guadua: .8 };
 
 // ---- 2D figures: every shape is a list of [closed polyline, fill, bulb colour] ----
 export const spl = (pts, k = 6) => { const o = [], n = pts.length; for (let i = 0; i < n; i++) { const a = pts[(i + n - 1) % n], b = pts[i], c = pts[(i + 1) % n], d = pts[(i + 2) % n]; for (let j = 0; j < k; j++) { const t = j / k, t2 = t * t, t3 = t2 * t; o.push([0, 1].map(q => .5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t2 + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t3))); } } return o; };
@@ -64,7 +68,7 @@ export class City {
   // g.t, if there is one, holds a brightness for every vertex; craft carries the weight of the pattern plus twice its fineness.
   add(g, m, c, o = {}) { // g primitive, m matrix or null
     const E = (m ? _E.multiplyMatrices(this.M, m) : this.M), e = E.elements, n3 = _N.getNormalMatrix(E).elements, k = g.p.length / 3, b = this.pos.n / 3; c = C(c);
-    const j = 1 + (this.r() - .5) * (o.j ?? .10), R = max(0, c[0] * j), G = max(0, c[1] * j), B = max(0, c[2] * j), r = o.r ?? .7, me = o.m ?? 0, em = o.e ?? 0, cr = min(1, o.c ?? this.craftK) + 2 * (o.f ?? this.fineK), by = v => max(0, min(255, Math.round(v * 255))), tn = g.t;
+    const j = 1 + (this.r() - .5) * (o.j ?? .10), R = max(0, c[0] * j), G = max(0, c[1] * j), B = max(0, c[2] * j), r = o.r ?? .7, me = o.m ?? 0, em = o.e ?? 0, cr = min(1, o.c ?? this.craftK) * (this.lay == 1 && !this.indoor ? SOFT[this.def.craft] ?? 1 : 1) + 2 * max(o.f ?? this.fineK, o.c === 0 ? 0 : this.finer(E.elements)), by = v => max(0, min(255, Math.round(v * 255))), tn = g.t;
     const X = this.lay == 1 ? this.idNear : this.lay ? this.idFar : this.idx; this.pos.need(k * 3); this.nor.need(k * 4); this.col.need(k * 4); this.srf.need(k * 4); X.need(g.i.length);
     const P = this.pos.a, N = this.nor.a, Q = this.col.a, S = this.srf.a, s0 = by(r), s1 = by(me), s2 = by(em / 4), s3 = by(cr / 8), sR = by(sqrt(R)), sG = by(sqrt(G)), sB = by(sqrt(B)); let a = this.pos.n, d = this.srf.n;
     for (let i = 0, i3 = 0; i < k; i++, i3 += 3) { const x = g.p[i3], y = g.p[i3 + 1], z = g.p[i3 + 2], u = g.n[i3], v = g.n[i3 + 1], w = g.n[i3 + 2];
@@ -80,14 +84,17 @@ export class City {
   // the camera's way through the city, as a line of points; indoors everything is close
   route() { return this._way || (this.port ? (this._way = (this.def?.room?.way || []).filter(k => k[5] == null && k[0] > .2).map(k => k[1]).concat([this.port.pos])) : (this.def?.room?.way || []).filter(k => k[5] == null && k[0] > .2).map(k => k[1])); }
   away(p) { const L = this.route(); let b = 99; for (let i = 0; i + 1 < L.length; i++) { const A = L[i], B = L[i + 1], d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], u = clamp(((p[0] - A[0]) * d[0] + (p[1] - A[1]) * d[1] + (p[2] - A[2]) * d[2]) / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2 || 1)); b = min(b, hypot(p[0] - A[0] - d[0] * u, p[1] - A[1] - d[1] * u, p[2] - A[2] - d[2] * u)); } return b; }
+  // the pattern is worked finer the closer a piece stands to the camera's way; a piece drawn close up keeps one size all over
+  finer(e) { return this.lay ? this.f0 : this.fineAt([e[12], e[13], e[14]], .45 * max(hypot(e[0], e[1], e[2]), hypot(e[4], e[5], e[6]), hypot(e[8], e[9], e[10]))); }
+  fineAt(p, size = 0) { if (this.indoor || !this.def?.craft) return 0; const d = this.away(p) - size; return min(FINEST[this.def.craft] ?? 1, d < 1.1 ? 3 : d < 2.2 ? 2 : d < 4 || this.def.craft == 'crochet' ? 1 : 0); }
   // 3 right beside the camera, 2 close, 1 in the middle distance, 0 far; phones get one step less in the middle
   lod(x = 0, y = 0, z = 0, k = 1) { const d = this.away(this.tp(x, y, z)) * k / DETAIL.near; return d < 1.15 ? 3 : d < 2.3 ? 2 : d < 4.2 ? 1 : 0; }
   // Two versions of one thing: a simple model for far away and a detailed one for close up. Both throw the same dice, so they
   // agree on colours and sizes, and what comes after them in the city never moves. Bulbs belong to the simple version.
-  both(simple, detailed, p, k) { if (this.lay == 2) { simple(); return this; } if (this.lay == 1) { detailed(this.lv); return this; } const lv = this.lod(...(p || [0, 0, 0]), k); if (!lv) { simple(); return this; }
+  both(simple, detailed, p, k, wide) { if (this.lay == 2) { simple(); return this; } if (this.lay == 1) { detailed(this.lv); return this; } let lv = this.lod(...(p || [0, 0, 0]), k); this.wide = 0; if (!lv && wide && this.lod(...(p || [0, 0, 0]), wide)) lv = this.wide = 1; if (!lv) { simple(); return this; } this.f0 = this.fineAt(this.tp(...(p || [0, 0, 0])));
     const s = this.s; this.lay = 2; simple(); this.lay = 1; this.lv = lv; const t = this.s; this.s = s; detailed(lv); this.s = t; this.lay = 0; return this; }
   // something only seen from close by, from level lv up
-  extra(f, lv = 1, p, k) { if (this.lay == 2) return this; if (this.lay == 1) { if (this.lv >= lv) f(this.lv); return this; } const q = this.lod(...(p || [0, 0, 0]), k); if (q < lv) return this; const s = this.s; this.lay = 1; this.lv = q; f(q); this.s = s; this.lay = 0; return this; }
+  extra(f, lv = 1, p, k) { if (this.lay == 2) return this; if (this.lay == 1) { if (this.lv >= lv) f(this.lv); return this; } const q = this.lod(...(p || [0, 0, 0]), k); if (q < lv) return this; this.f0 = this.fineAt(this.tp(...(p || [0, 0, 0]))); const s = this.s; this.lay = 1; this.lv = q; f(q); this.s = s; this.lay = 0; return this; }
   mm(x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) { return new THREE.Matrix4().compose(vec(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), vec(sx, sy, sz)); }
   // solids; y is always the underside
   box(x, y, z, w, h, d, c, o = {}) { const b = min(o.b ?? .022, w * .24, h * .24, d * .24), X = w / 2, Y = h / 2, Z = d / 2, p = [], n = [], I = [], id = (sx, sy, sz, a) => ((sx > 0 ? 4 : 0) + (sy > 0 ? 2 : 0) + (sz > 0 ? 1 : 0)) * 3 + a;
