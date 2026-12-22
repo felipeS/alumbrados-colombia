@@ -49,6 +49,8 @@ The rooms are invented, and the cities are miniatures, not maps. The sources for
 | `js/cities.js`, `js/city-*.js` | The twelve cities |
 | `js/rooms-*.js` | The twelve rooms, their texts and camera routes (`way`) |
 | `js/kit.js`, `js/room.js`, `js/props.js`, `js/host.js` | Building blocks: houses, lights, furniture, open buildings |
+| `js/fine.js`, `js/fine-cities.js`, `js/fine-props.js`, `js/fine-room.js` | Detailed versions of the same things, used where the camera comes close |
+| `js/forms.js`, `js/moldings.js` | Shapes and moulding profiles for the detailed versions |
 | `js/materials.js`, `js/bake.js`, `js/globe.js`, `js/post.js` | Surfaces, shading, glass, lens effects |
 | `js/three.module.min.js` | three.js r170 |
 | `music/` | The arrangement, written in Python, and the finished file |
